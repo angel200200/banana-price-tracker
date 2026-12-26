@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>蕉流一下：香蕉物價追蹤站</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --text: #18181b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --accent-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 36px 20px 60px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-tag {
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: var(--accent-soft);
+      color: var(--accent-hover);
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      margin: 0;
+      font-size: 0.95rem;
+    }
+
+    /* KPI 卡片網格 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .up { color: var(--danger); }
+    .down { color: var(--success); }
+
+    /* 一般卡片 */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* 折線圖容器 */
+    .chart-box {
+      width: 100%;
+      height: 220px;
+      position: relative;
+    }
+    svg.line-chart {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* 表單 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 155px 1fr 140px auto;
+      gap: 10px;
+    }
+
+    input, button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      border-radius: 8px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      outline: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.12);
+    }
+
+    .btn-primary {
+      background: var(--text);
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      padding: 10px 18px;
+      white-space: nowrap;
+    }
+    .btn-primary:hover { background: #27272a; }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      padding: 10px 14px;
+      white-space: nowrap;
+    }
+    .btn-ghost:hover { background: var(--bg); color: var(--text); }
+    .btn-ghost:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* 搜尋列 */
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .toolbar input { flex: 1; }
+
+    /* 表格 */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+    }
+    td {
+      padding: 13px 12px;
+      border-bottom: 1px solid #f1f5f9;
+      font-variant-numeric: tabular-nums;
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #fafbfc; }
+
+    .text-right { text-align: right; }
+
+    .pill {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .pill-up { background: var(--danger-soft); color: var(--danger); }
+    .pill-down { background: var(--success-soft); color: var(--success); }
+    .pill-base { background: #f1f5f9; color: var(--muted); }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 0;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>蕉流一下：香蕉物價追蹤站 <span class="badge-tag">A1 香蕉</span></h1>
+        <p class="subtitle">資料來源：農產品批發市場交易行情站（全部市場年平均價）與日常實價紀錄</p>
+      </div>
+    </header>
+
+    <!-- KPI 數據摘要 -->
+    <section class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">最新紀錄價格</div>
+        <div class="stat-value" id="statLatest">--</div>
+        <div class="stat-sub" id="statLatestDate">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">最早基準價格</div>
+        <div class="stat-value" id="statBase">--</div>
+        <div class="stat-sub" id="statBaseDate">--</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">累計漲跌金額</div>
+        <div class="stat-value" id="statDiff">--</div>
+        <div class="stat-sub">最新價 vs. 基準價</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">個人化 CPI 漲幅</div>
+        <div class="stat-value" id="statPct">--</div>
+        <div class="stat-sub" id="statCount">共 0 筆紀錄</div>
+      </div>
+    </section>
+
+    <!-- 價格走勢圖 -->
+    <section class="card">
+      <div class="card-title">
+        <span>價格走勢圖</span>
+        <span style="font-size:0.8rem; color:var(--muted); font-weight:400;">單位：元 / 公斤</span>
+      </div>
+      <div class="chart-box" id="chartBox"></div>
+    </section>
+
+    <!-- 新增紀錄 + 爬蟲按鈕 -->
+    <section class="card">
+      <div class="card-title">
+        <span>新增物價紀錄</span>
+        <button type="button" id="scrapeBtn" class="btn-ghost" style="font-size:0.82rem; padding:6px 12px;">
+          🔄 自動抓取最新批發價
+        </button>
+      </div>
+      <form id="priceForm" class="form-grid">
+        <input type="date" id="date" required />
+        <input type="text" id="itemName" placeholder="商品名稱（例：A1 香蕉 / 超市零售價）" required />
+        <input type="number" id="price" placeholder="價格 (元)" step="0.1" min="0" required />
+        <button type="submit" class="btn-primary">＋ 新增紀錄</button>
+      </form>
+    </section>
+
+    <!-- 歷史清單 -->
+    <section class="card">
+      <h2 class="card-title">歷史物價清單</h2>
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="輸入日期或商品關鍵字篩選（例：2026、超市、A1）" />
+        <button type="button" id="searchBtn" class="btn-primary">查詢</button>
+        <button type="button" id="resetBtn" class="btn-ghost">重設</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>商品名稱</th>
+              <th class="text-right">價格 (元)</th>
+              <th class="text-right">對比基準價</th>
+            </tr>
+          </thead>
+          <tbody id="priceTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById('priceForm');
+    const tbody = document.getElementById('priceTableBody');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const scrapeBtn = document.getElementById('scrapeBtn');
+
+    document.getElementById('date').valueAsDate = new Date();
+
+    function formatMoney(n) {
+      return `$${Number(n).toFixed(1)}`;
+    }
+
+    function updateStats(allRows) {
+      const countEl = document.getElementById('statCount');
+      if (!allRows.length) {
+        countEl.textContent = '共 0 筆紀錄';
+        return;
+      }
+
+      // 依日期由舊到新排列
+      const sorted = [...allRows].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+      const base = sorted[0];
+      const latest = sorted[sorted.length - 1];
+      const diff = latest.price - base.price;
+      const pct = base.price > 0 ? (diff / base.price) * 100 : 0;
+
+      document.getElementById('statLatest').textContent = formatMoney(latest.price);
+      document.getElementById('statLatestDate').textContent = latest.date;
+      document.getElementById('statBase').textContent = formatMoney(base.price);
+      document.getElementById('statBaseDate').textContent = base.date;
+
+      const diffEl = document.getElementById('statDiff');
+      diffEl.textContent = `${diff >= 0 ? '+' : ''}${diff.toFixed(1)} 元`;
+      diffEl.className = `stat-value ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}`;
+
+      const pctEl = document.getElementById('statPct');
+      pctEl.textContent = `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+      pctEl.className = `stat-value ${pct > 0 ? 'up' : pct < 0 ? 'down' : ''}`;
+
+      countEl.textContent = `共 ${allRows.length} 筆紀錄`;
+
+      renderChart(sorted);
+    }
+
+    function renderChart(sorted) {
+      const box = document.getElementById('chartBox');
+      if (sorted.length < 2) {
+        box.innerHTML = '<div class="empty">至少需要 2 筆紀錄才能繪製走勢圖</div>';
+        return;
+      }
+
+      const w = 860, h = 200;
+      const padL = 48, padR = 24, padT = 20, padB = 34;
+      const prices = sorted.map(r => Number(r.price));
+      const minP = Math.max(0, Math.floor(Math.min(...prices) * 0.85));
+      const maxP = Math.ceil(Math.max(...prices) * 1.12) || 10;
+
+      const xStep = (w - padL - padR) / (sorted.length - 1);
+      const getX = i => padL + i * xStep;
+      const getY = p => padT + ((maxP - p) / (maxP - minP)) * (h - padT - padB);
+
+      const points = sorted.map((r, i) => `${getX(i)},${getY(r.price)}`).join(' ');
+      const areaPoints = `${padL},${h - padB} ${points} ${getX(sorted.length - 1)},${h - padB}`;
+
+      const gridLines = [minP, (minP + maxP) / 2, maxP].map(val => {
+        const y = getY(val);
+        return `
+          <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="4 4" />
+          <text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#64748b">${Math.round(val)}</text>
+        `;
+      }).join('');
+
+      const dots = sorted.map((r, i) => {
+        const cx = getX(i);
+        const cy = getY(r.price);
+        return `
+          <circle cx="${cx}" cy="${cy}" r="5" fill="#d97706" stroke="#fff" stroke-width="2" />
+          <text x="${cx}" y="${cy - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#18181b">$${Number(r.price).toFixed(1)}</text>
+          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="11" fill="#64748b">${r.date.slice(0, 7)}</text>
+        `;
+      }).join('');
+
+      box.innerHTML = `
+        <svg class="line-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#d97706" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#d97706" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          <polygon points="${areaPoints}" fill="url(#grad)" />
+          <polyline fill="none" stroke="#d97706" stroke-width="2.5" points="${points}" />
+          ${dots}
+        </svg>
+      `;
+    }
+
+    async function loadPrices(query = '') {
+      const url = query ? `/api/prices?q=${encodeURIComponent(query)}` : '/api/prices';
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (!query) {
+        updateStats(data);
+      }
+
+      if (!data.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">找不到符合條件的紀錄</td></tr>';
+        return;
+      }
+
+      const sortedAsc = [...data].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+      const basePrice = sortedAsc[0].price;
+
+      tbody.innerHTML = data.map(row => {
+        const diff = row.price - basePrice;
+        const pct = basePrice > 0 ? (diff / basePrice) * 100 : 0;
+        let badge = '<span class="pill pill-base">基準價</span>';
+        if (Math.abs(diff) > 0.001) {
+          badge = diff > 0
+            ? `<span class="pill pill-up">▲ +${pct.toFixed(1)}%</span>`
+            : `<span class="pill pill-down">▼ ${pct.toFixed(1)}%</span>`;
+        }
+
+        return `
+          <tr>
+            <td>${row.date}</td>
+            <td>${row.item_name}</td>
+            <td class="text-right"><strong>${formatMoney(row.price)}</strong></td>
+            <td class="text-right">${badge}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        date: document.getElementById('date').value,
+        item_name: document.getElementById('itemName').value,
+        price: document.getElementById('price').value
+      };
+
+      const res = await fetch('/api/prices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        form.reset();
+        document.getElementById('date').valueAsDate = new Date();
+        searchInput.value = '';
+        loadPrices();
+      } else {
+        const err = await res.json();
+        alert(err.error || '新增失敗');
+      }
+    });
+
+    scrapeBtn.addEventListener('click', async () => {
+      scrapeBtn.disabled = true;
+      scrapeBtn.textContent = '抓取中...';
+      try {
+        const res = await fetch('/api/scrape', { method: 'POST' });
+        const result = await res.json();
+        if (res.ok) {
+          alert(result.message);
+          searchInput.value = '';
+          loadPrices();
+        } else {
+          alert(result.error || '抓取失敗');
+        }
+      } catch (err) {
+        alert('連線錯誤：' + err.message);
+      } finally {
+        scrapeBtn.disabled = false;
+        scrapeBtn.textContent = '🔄 自動抓取最新批發價';
+      }
+    });
+
+    searchBtn.addEventListener('click', () => loadPrices(searchInput.value.trim()));
+    resetBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      loadPrices();
+    });
+    searchInput.addEventListener('input', () => loadPrices(searchInput.value.trim()));
+
+    loadPrices();
+  </script>
+</body>
+</html>
